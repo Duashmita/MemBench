@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Memory Benchmarks · 6-Week Study Guide</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161a22;
+    --panel-2: #1c2230;
+    --border: #2a3142;
+    --text: #e6e9ef;
+    --muted: #8b93a7;
+    --accent-a: #6ea8ff;
+    --accent-b: #ff9f6e;
+    --shared: #9cf0c8;
+    --warning: #ffd166;
+    --done: #5dd39e;
+    --link: #8ab4ff;
+    --why: #c4a7ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+  }
+  a { color: var(--link); }
+
+  header {
+    padding: 24px 32px 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #131722 0%, #0f1115 100%);
+  }
+  .title-row {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 13px; }
+
+  .controls-row {
+    display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap;
+  }
+  .control {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .control label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .control input, .control select {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 13px; min-width: 110px;
+  }
+  .dot-a { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-a); display: inline-block; }
+  .dot-b { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-b); display: inline-block; }
+
+  .sync-status {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .sync-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .sync-status.online .dot { background: var(--done); animation: pulse 2s infinite; }
+  .sync-status.local .dot { background: var(--warning); }
+  .sync-status.error .dot { background: #ff6e6e; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(93,211,158,0.5); }
+    70% { box-shadow: 0 0 0 6px rgba(93,211,158,0); }
+    100% { box-shadow: 0 0 0 0 rgba(93,211,158,0); }
+  }
+
+  .progress-overall { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .progress-overall { grid-template-columns: 1fr; } }
+  .progress-block .progress-line {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--muted); margin-bottom: 6px;
+  }
+  .bar { background: var(--panel-2); border-radius: 999px; height: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .bar > span { display: block; height: 100%; transition: width 0.4s ease; }
+  .bar.a > span { background: var(--accent-a); }
+  .bar.b > span { background: var(--accent-b); }
+
+  nav.weeks {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(15,17,21,0.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 32px; display: flex; gap: 8px; overflow-x: auto;
+  }
+  nav.weeks button {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    white-space: nowrap; display: flex; align-items: center; gap: 8px;
+  }
+  nav.weeks button.active { background: var(--panel-2); border-color: var(--accent-a); }
+  nav.weeks button .minis { display: flex; flex-direction: column; gap: 2px; }
+  nav.weeks button .mini-bar {
+    width: 28px; height: 3px; background: var(--panel-2); border-radius: 2px; overflow: hidden;
+  }
+  nav.weeks button .mini-bar > span { display: block; height: 100%; width: 0%; }
+  nav.weeks button .mini-bar.a > span { background: var(--accent-a); }
+  nav.weeks button .mini-bar.b > span { background: var(--accent-b); }
+
+  main { padding: 24px 32px 80px; max-width: 1280px; margin: 0 auto; }
+
+  .week-section { display: none; }
+  .week-section.active { display: block; }
+
+  .week-header {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .week-header h2 { font-size: 22px; margin: 0; }
+  .week-header .week-meta { color: var(--muted); font-size: 13px; }
+
+  .intro-block {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; margin: 12px 0 20px;
+  }
+  .intro-block .label-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
+  }
+  .intro-block p { margin: 0 0 8px; font-size: 14px; color: var(--text); }
+  .intro-block .connects {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 13px; color: var(--muted);
+  }
+  .intro-block .connects strong { color: var(--shared); }
+
+  .deliverable-banner {
+    background: rgba(255,209,102,0.08); border: 1px solid var(--warning);
+    border-radius: 8px; padding: 10px 14px; margin: 0 0 18px;
+    font-size: 13px; color: var(--warning);
+  }
+  .deliverable-banner strong { color: var(--warning); }
+
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    position: relative;
+  }
+  .card h3 { margin: 0 0 4px; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .card .label { font-size: 11px; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .card.a { border-top: 3px solid var(--accent-a); }
+  .card.b { border-top: 3px solid var(--accent-b); }
+  .card.shared { border-top: 3px solid var(--shared); margin-top: 16px; }
+  .card.cross { border-top: 3px solid var(--warning); margin-top: 16px; }
+
+  .readonly-tag {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px;
+    background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .editable-tag {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px;
+    background: rgba(93,211,158,0.1); color: var(--done); border: 1px solid var(--done);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+
+  ul.tasks { list-style: none; padding: 0; margin: 0 0 14px; }
+  ul.tasks li {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 0;
+    border-bottom: 1px dashed var(--border); font-size: 14px;
+  }
+  ul.tasks li:last-child { border-bottom: none; }
+  ul.tasks input[type="checkbox"] {
+    margin-top: 4px; accent-color: var(--done); width: 16px; height: 16px; flex-shrink: 0;
+  }
+  ul.tasks input[type="checkbox"]:disabled { opacity: 0.55; cursor: not-allowed; }
+  ul.tasks .task-text { flex: 1; }
+  ul.tasks .task-meta { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+  ul.tasks li.done .task-text > .task-title { text-decoration: line-through; color: var(--muted); }
+  ul.tasks .task-title { font-weight: 500; }
+
+  .task-why, .task-confirm {
+    display: block; font-size: 12px; margin-top: 6px; padding: 6px 10px;
+    border-radius: 6px; line-height: 1.45;
+  }
+  .task-why {
+    background: rgba(196,167,255,0.08); border-left: 2px solid var(--why);
+    color: #d8c8ff;
+  }
+  .task-confirm {
+    background: rgba(255,209,102,0.06); border-left: 2px solid var(--warning);
+    color: #ffe0a8; margin-top: 4px;
+  }
+  .task-why strong, .task-confirm strong {
+    text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; margin-right: 6px;
+  }
+  .task-why strong { color: var(--why); }
+  .task-confirm strong { color: var(--warning); }
+  .stretch-tag {
+    font-size: 10px; padding: 1px 5px; border-radius: 4px;
+    background: rgba(110,168,255,0.1); color: var(--accent-a); border: 1px solid var(--accent-a);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-left: 6px; vertical-align: middle;
+  }
+
+  textarea.notes, textarea.answer-box {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    font-family: inherit; font-size: 13px; resize: vertical;
+  }
+  textarea.notes { min-height: 100px; }
+  textarea:disabled, textarea[readonly] {
+    background: rgba(28,34,48,0.5); color: var(--muted); cursor: not-allowed;
+  }
+  .notes-label {
+    font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 14px 0 6px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .live-edit-indicator {
+    font-size: 10px; color: var(--done); opacity: 0; transition: opacity 0.3s;
+  }
+  .live-edit-indicator.show { opacity: 1; }
+
+  ol.discuss { padding-left: 22px; margin: 0 0 10px; }
+  ol.discuss li { margin-bottom: 8px; font-size: 14px; }
+  ol.discuss li::marker { color: var(--shared); font-weight: bold; }
+
+  .cross-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .cross-grid { grid-template-columns: 1fr; } }
+  .cross-q { background: var(--panel-2); border-radius: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); }
+  .cross-q .q-text { font-size: 14px; margin-bottom: 8px; }
+  .answer-box { min-height: 50px; background: var(--bg) !important; }
+  .answer-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 4px; }
+  .answer-label.a::before { content: "● "; color: var(--accent-a); }
+  .answer-label.b::before { content: "● "; color: var(--accent-b); }
+  .answer-label .status { font-size: 10px; color: var(--muted); margin-left: 6px; }
+  .answer-label .status.done { color: var(--done); }
+
+  .blinded {
+    background: repeating-linear-gradient(45deg, var(--panel-2), var(--panel-2) 6px, var(--bg) 6px, var(--bg) 12px) !important;
+    color: transparent !important;
+  }
+  .blinded::placeholder { color: var(--muted); font-style: italic; }
+
+  .reveal-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .reveal-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  }
+  .reveal-btn:hover { border-color: var(--warning); }
+  .match-indicator { font-size: 12px; color: var(--muted); }
+  .match-indicator.match { color: var(--done); }
+  .match-indicator.diverge { color: var(--warning); }
+
+  footer {
+    text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0 0;
+    border-top: 1px solid var(--border); margin-top: 40px;
+  }
+  .reset-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;
+  }
+  .reset-btn:hover { color: var(--warning); border-color: var(--warning); }
+
+  .pill { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 999px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); margin-left: 6px; vertical-align: middle; }
+
+  .setup-banner {
+    background: rgba(255,209,102,0.08); border: 1px solid var(--warning);
+    border-radius: 8px; padding: 12px 16px; margin: 12px 0 0;
+    font-size: 13px; color: var(--warning);
+  }
+  .setup-banner code { background: var(--bg); padding: 2px 6px; border-radius: 4px; }
+
+  .presence-badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .presence-badge.online.a { color: var(--accent-a); border-color: var(--accent-a); }
+  .presence-badge.online.b { color: var(--accent-b); border-color: var(--accent-b); }
+
+  .motivation-callout {
+    font-size: 13px; color: var(--muted); font-style: italic;
+    padding: 10px 14px; border-left: 3px solid var(--shared);
+    background: rgba(156,240,200,0.05);
+    border-radius: 0 8px 8px 0; margin: 0 0 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-row">
+    <div>
+      <h1>Memory Benchmarks — A 6-Week Study Guide</h1>
+      <div class="subtitle">Two tracks · ~1hr/wk solo + ~45min meeting · live cross-checking</div>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">Reset my data</button>
+  </div>
+
+  <div class="controls-row">
+    <div class="control">
+      <label>Room</label>
+      <input id="roomInput" placeholder="e.g. ash-friend-2026" />
+    </div>
+    <div class="control">
+      <label>I am</label>
+      <select id="roleSelect">
+        <option value="a">Person A</option>
+        <option value="b">Person B</option>
+      </select>
+    </div>
+    <div class="control">
+      <label><span class="dot-a"></span>&nbsp;A's name</label>
+      <input id="nameA" placeholder="Person A" />
+    </div>
+    <div class="control">
+      <label><span class="dot-b"></span>&nbsp;B's name</label>
+      <input id="nameB" placeholder="Person B" />
+    </div>
+    <div class="sync-status local" id="syncStatus">
+      <span class="dot"></span><span id="syncText">Local only</span>
+    </div>
+  </div>
+
+  <div class="progress-overall">
+    <div class="progress-block">
+      <div class="progress-line">
+        <span><span class="dot-a"></span> <span class="name-a">Person A</span> &nbsp;<span class="presence-badge a" id="presence-a">offline</span></span>
+        <span id="overall-a-pct">0%</span>
+      </div>
+      <div class="bar a"><span id="overall-a-bar" style="width:0%"></span></div>
+    </div>
+    <div class="progress-block">
+      <div class="progress-line">
+        <span><span class="dot-b"></span> <span class="name-b">Person B</span> &nbsp;<span class="presence-badge b" id="presence-b">offline</span></span>
+        <span id="overall-b-pct">0%</span>
+      </div>
+      <div class="bar b"><span id="overall-b-bar" style="width:0%"></span></div>
+    </div>
+  </div>
+
+  <div class="setup-banner" id="setupBanner" style="display:none">
+    <strong>Local-only mode.</strong> Add your Firebase config near the top of <code>index.html</code> to sync with your friend. See the README for setup steps.
+  </div>
+</header>
+
+<nav class="weeks" id="week-nav"></nav>
+
+<main id="main"></main>
+
+<footer>
+  Progress syncs to Firebase by room code. Pick the same room on both browsers to share live state.
+</footer>
+
+<script type="module">
+// ============================================================
+//  FIREBASE CONFIG — fill these in to enable live sync.
+//  Without them, the page works in local-only mode.
+//  See README.md for the 5-minute setup.
+// ============================================================
+const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+// ============================================================
+
+const FIREBASE_ENABLED = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL);
+let db=null, fbRef=null, fbSet=null, fbUpdate=null, fbOnValue=null, fbOnDisconnect=null, fbServerTs=null;
+if (FIREBASE_ENABLED) {
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js");
+    const dbMod = await import("https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js");
+    const app = initializeApp(firebaseConfig);
+    db = dbMod.getDatabase(app);
+    fbRef = dbMod.ref; fbSet = dbMod.set; fbUpdate = dbMod.update;
+    fbOnValue = dbMod.onValue; fbOnDisconnect = dbMod.onDisconnect; fbServerTs = dbMod.serverTimestamp;
+  } catch (e) { console.error("Firebase init failed:", e); }
+}
+window.__memstudy = { FIREBASE_ENABLED, db, fbRef, fbSet, fbUpdate, fbOnValue, fbOnDisconnect, fbServerTs };
+</script>
+
+<script>
+// ============================================================
+//  Content
+// ============================================================
+const WEEKS = [
+  {
+    id: 1,
+    title: "Week 1 — Foundations: Why Memory Benchmarks Exist",
+    meta: "NIAH · RULER · ∞Bench · HELMET",
+    motivation: "Models claim 1M+ token context. Reality: most degrade past 32K. NIAH was the viral test that exposed this. RULER systematized it. ∞Bench and HELMET pushed back that synthetic isn't enough. This week you split the synthetic-vs-realistic critique.",
+    deliverable: "By end of meeting, you can defend ONE of these benchmarks as the right starting point for any new model triage — and explain what it misses.",
+    a: {
+      label: "Synthetic stress-test track",
+      tasks: [
+        {
+          text: "Skim Greg Kamradt's NIAH README + the original viral threads",
+          meta: "~10 min · github.com/gkamradt/LLMTest_NeedleInAHaystack",
+          why: "You can't appreciate what RULER reacts against without seeing NIAH first. NIAH is also the template every clone (MK-NIAH, MV-NIAH, etc.) extends.",
+          confirm: "Paste the one-sentence definition of the NIAH test setup into your notes. Note one model where NIAH famously failed."
+        },
+        {
+          text: "Read RULER §1–3 (motivation + 13-task suite)",
+          meta: "~20 min · arXiv:2404.06654",
+          why: "RULER is the most-cited long-context benchmark of the era. Every model release cites it. You need fluent recall of its task families.",
+          confirm: "List all 13 RULER task abbreviations in your notes (S-NIAH, MK-NIAH, MV-NIAH, MQ-NIAH, VT, CWE, FWE, QA-1, QA-2, etc). Note which categories aren't NIAH variants."
+        },
+        {
+          text: "Pull RULER's leaderboard for 2 frontier models you care about",
+          meta: "~15 min · ruler.github.io or paper appendix",
+          why: "Vibes lose to numbers. You need the actual degradation curve in your head.",
+          confirm: "In notes: 'Model X: ___% at 4K → ___% at 32K → ___% at 128K' for both models. Mark where each first drops below 80%."
+        },
+        {
+          text: "Stretch: skim the RULER critique threads on X / Twitter",
+          meta: "~10 min · search 'RULER limitations'",
+          why: "Public criticism is honest in a way papers aren't. Catches methodology gaps faster than reading more papers.",
+          confirm: "Note 1 specific RULER critique that a serious practitioner has made.",
+          stretch: true
+        }
+      ]
+    },
+    b: {
+      label: "Realistic / holistic track",
+      tasks: [
+        {
+          text: "Read InfiniteBench §1–3 (motivation + 100K+ tasks)",
+          meta: "~20 min · arXiv:2402.13718",
+          why: "First serious 100K+ benchmark. Sets the bar everyone else moved past, but its task taxonomy still defines the realistic side of the field.",
+          confirm: "List the InfiniteBench task types (En.Sum, En.QA, En.MC, En.Dia, Zh.QA, Code.Debug, Code.Run, Math.Calc, Math.Find, Retrieve.PassKey, Retrieve.Number, Retrieve.KV)."
+        },
+        {
+          text: "Read HELMET §1–3 (holistic evaluation argument)",
+          meta: "~20 min · arXiv:2410.02694",
+          why: "HELMET makes the formal case that NIAH-only evaluation is dangerously misleading. It is the field's most influential meta-critique.",
+          confirm: "Quote HELMET's 1-sentence headline finding into your notes. Note their list of evaluation axes (recall, RAG, generation, summarization, ICL, reasoning, citation)."
+        },
+        {
+          text: "Find one HELMET ranking that contradicts a RULER ranking",
+          meta: "~15 min · compare paper appendices",
+          why: "Tests whether you can read benchmark results critically — the single most useful skill in this field.",
+          confirm: "In notes: 'Model X ranks ___ in RULER but ___ in HELMET, possibly because ___.'"
+        },
+        {
+          text: "Stretch: read the HELMET-style critique of LongBench v1 (the predecessor)",
+          meta: "~10 min · arXiv:2308.14508 + HELMET §5",
+          why: "Shows how the field updates. Every benchmark has a successor. Understanding why LongBench v1 was insufficient explains HELMET's design.",
+          confirm: "Note 1 specific weakness of LongBench v1 that HELMET fixes.",
+          stretch: true
+        }
+      ]
+    },
+    shared: [
+      "Where do the synthetic critique and realistic critique agree? Where do they disagree?",
+      "NIAH is criticized everywhere but cited everywhere. Why won't it die?",
+      "If you had to design a 'first-hour triage' for a new model's memory, what 3 tasks would you pick and why?",
+      "Rate each on cost-to-run vs information-yield: NIAH, RULER, InfiniteBench, HELMET. Where's the sweet spot for an industry team? For a research team?",
+      "Sketch a 2×2: synthetic/realistic × short/long. Place each benchmark. Which quadrant is most crowded?"
+    ],
+    cross: [
+      "Name three task categories RULER adds beyond plain NIAH.",
+      "What's the largest context window InfiniteBench tests?",
+      "State HELMET's main critique of NIAH-only evaluation in one sentence.",
+      "Which model currently leads RULER at 128K (per the latest leaderboard you checked)?",
+      "What does HELMET claim about model rankings being context-length-dependent?"
+    ],
+    connections: null
+  },
+  {
+    id: 2,
+    title: "Week 2 — Long-Context Evals Deep Dive",
+    meta: "RULER hands-on · NoCha · degradation curves",
+    motivation: "The gap between 'I read the paper' and 'I ran the eval' is enormous. Failure modes only show up when you look at actual outputs. This week you go hands-on with RULER and read the deepest narrative benchmark (NoCha) — designed specifically so model memorization doesn't help.",
+    deliverable: "By end of meeting, you can predict where any given model will degrade on RULER, and you understand why narrative comprehension is a fundamentally different test.",
+    connections: "Week 1 told you what these benchmarks claim. This week tests whether you can actually run them and read the outputs critically.",
+    a: {
+      label: "RULER hands-on",
+      tasks: [
+        {
+          text: "Clone the RULER repo, read run_evaluation.sh and the task configs",
+          meta: "~20 min · github.com/NVIDIA/RULER",
+          why: "You can't critique what you can't reproduce. Reading the eval script tells you what 'RULER score' actually measures.",
+          confirm: "Note the 3 main config knobs (max_seq_length, num_samples, task list) and one design choice you find suspicious."
+        },
+        {
+          text: "Run ONE RULER task locally on a small model OR pull pre-computed results for a real model",
+          meta: "~25 min · llama-3.1-8b or pre-computed scores",
+          why: "Either confirms your tooling works (high-value) or gets you reading real outputs fast (also high-value).",
+          confirm: "Paste 3 sample outputs (or 3 scoreboard rows) into your notes. Mark one that surprised you."
+        },
+        {
+          text: "Find: at what context length does your chosen model drop below 80% on the hardest task?",
+          meta: "~10 min",
+          why: "This is the single number people quote in product decisions. You need to be able to look it up fast for any model.",
+          confirm: "Notes: 'Model ___ drops below 80% on task ___ at context length ___.'"
+        },
+        {
+          text: "Stretch: find one model where the 'effective context' differs from the 'advertised context' by >2x",
+          meta: "~10 min",
+          why: "These mismatches are where products break. Naming them publicly is one of RULER's main contributions.",
+          confirm: "Notes: 'Model ___ advertises ___K but effective ___K per RULER.'",
+          stretch: true
+        }
+      ]
+    },
+    b: {
+      label: "NoCha — narrative comprehension at book length",
+      tasks: [
+        {
+          text: "Read NoCha §1–4 (book-length claim verification)",
+          meta: "~25 min · arXiv:2406.16264",
+          why: "Best narrative-comprehension benchmark. The 'anti-NIAH' — it tests whether the model actually understood the book, not whether it found a needle.",
+          confirm: "Note the data-collection methodology — specifically the choice to use recent books, and why."
+        },
+        {
+          text: "Read 3 example claim pairs from the appendix",
+          meta: "~15 min",
+          why: "See why this is hard for models — and surprisingly hard for humans. Your intuition will recalibrate.",
+          confirm: "Pick one claim pair, write down why you found it harder than expected (or easier)."
+        },
+        {
+          text: "Find: which models did NoCha test, and what's the score spread?",
+          meta: "~10 min · paper §5",
+          why: "Reveals which models are actually strong at narrative — usually different from RULER rankings.",
+          confirm: "Notes: 'Top model: ___% · bottom: ___% · human baseline: ___%.' Mark anything that surprises you."
+        },
+        {
+          text: "Stretch: contrast NoCha against NarrativeQA (2017)",
+          meta: "~10 min · arXiv:1712.07040",
+          why: "NoCha is the modern version of an old idea. Seeing the lineage tells you what's actually new vs reframed.",
+          confirm: "Notes: 'NarrativeQA tests ___, NoCha tests ___, key methodology change is ___.'",
+          stretch: true
+        }
+      ]
+    },
+    shared: [
+      "Does RULER score predict NoCha score? When does the correlation break?",
+      "RULER tests precision retrieval. NoCha tests inference over narrative. Are these one skill or two?",
+      "Sketch: what would 'RULER for narrative' look like? What would 'NoCha for synthetic' look like?",
+      "Read each other's degradation findings. Where does A's RULER curve predict B's NoCha curve?",
+      "Cost per signal-bit: which is more expensive to run, RULER or NoCha? Which gives you more useful information per dollar?",
+      "If you joined a model lab tomorrow, which would you push to track week-over-week, and why?"
+    ],
+    cross: [
+      "RULER's hardest task category, per the paper?",
+      "NoCha's defining methodological choice that prevents memorization?",
+      "At what context length do most frontier models first drop below 80% on RULER?",
+      "Roughly how many books does NoCha use?",
+      "NoCha's headline finding about model vs human performance?"
+    ]
+  },
+  {
+    id: 3,
+    title: "Week 3 — Agent & Conversational Memory",
+    meta: "LongMemEval · LoCoMo",
+    motivation: "Long-context evals test memory inside one context window. Agent evals test memory across sessions, across days, across resets. This is the harder problem for personal-assistant memory — and the most commercially relevant one in 2026.",
+    deliverable: "By end of meeting, you understand the 5-ability taxonomy (LongMemEval) and the 4-category taxonomy (LoCoMo), and you can argue which is more useful for evaluating an actual personal-memory product.",
+    connections: "Weeks 1–2 were about long-context windows. This week shifts to memory across separate windows — same model, different problem.",
+    a: {
+      label: "LongMemEval",
+      tasks: [
+        {
+          text: "Read LongMemEval §1–4 (5 memory abilities, 500 hand-built questions)",
+          meta: "~25 min · arXiv:2410.10813",
+          why: "Most-cited memory-for-agents benchmark. Standard reference. The 5-ability taxonomy is now field-standard vocabulary.",
+          confirm: "Name the 5 abilities and write one sentence for each: information extraction, multi-session reasoning, temporal reasoning, knowledge updates, abstention."
+        },
+        {
+          text: "Examine the question-construction methodology in §3",
+          meta: "~10 min",
+          why: "500 hand-built questions = high quality, low noise. The methodology is reproducible and important if you build your own benchmark in Week 6.",
+          confirm: "Notes: prompt template used, how questions were sourced, what filtering criteria they applied."
+        },
+        {
+          text: "Find: which memory ability do current systems fail at most?",
+          meta: "~10 min · paper §5",
+          why: "Worst ability = biggest opportunity for new architectures. This shapes Week 4 and Week 6 thinking.",
+          confirm: "Notes: 'Worst ability: ___ (___%). Best: ___ (___%).' Note the gap between best system and human baseline."
+        },
+        {
+          text: "Stretch: find LongMemEval's confusion matrix between abilities",
+          meta: "~10 min",
+          why: "Reveals which abilities are correlated — i.e., which improvements transfer.",
+          confirm: "Notes: 'Ability X correlates strongly with ability Y, which means ___.'",
+          stretch: true
+        }
+      ]
+    },
+    b: {
+      label: "LoCoMo",
+      tasks: [
+        {
+          text: "Read LoCoMo §1–4 (1,540 questions, 4 categories, multi-modal dialogue)",
+          meta: "~25 min · arXiv:2402.17753",
+          why: "3x larger than LongMemEval, includes multi-modal, persona-grounded. Different scale + different shape → different failure modes exposed.",
+          confirm: "Name the 4 categories with 1 sentence each: single-hop, multi-hop, open-domain, temporal."
+        },
+        {
+          text: "Explore the LoCoMo demo on snap-research.github.io/locomo",
+          meta: "~15 min",
+          why: "Lab questions vs persona-grounded dialogue feels different. The demo will surface that gap better than the paper does.",
+          confirm: "Quote one persona detail that gets reused across sessions in the demo, and which session reintroduces it."
+        },
+        {
+          text: "Find the headline result for the best model on LoCoMo",
+          meta: "~5 min",
+          why: "Anchors your sense of 'how good is good' on this benchmark.",
+          confirm: "Notes: 'Best model: ___% overall. Worst category: ___ at ___%.' Note any category where models exceed humans."
+        },
+        {
+          text: "Stretch: read the LoCoMo-Plus follow-up if available",
+          meta: "~15 min",
+          why: "Shows where the original LoCoMo was insufficient — same exercise as HELMET-vs-LongBench in Week 1.",
+          confirm: "Notes: 1 weakness LoCoMo-Plus identifies and fixes.",
+          stretch: true
+        }
+      ]
+    },
+    shared: [
+      "Build the 5×4 overlap matrix (LongMemEval abilities × LoCoMo categories). Where's the redundancy? Where are the gaps?",
+      "LongMemEval is hand-written, LoCoMo is largely LLM-generated. How does this affect what each catches and what each misses?",
+      "94% of LoCoMo and 85% of LongMemEval Qs need ≤2 sessions. What does that tell you about the field's coverage of long-horizon memory?",
+      "If you were tech-lead on a personal-assistant memory team, which benchmark do you target first? Which scoreboard do you put on the wall?",
+      "Both rely on exact-match or LLM-as-judge. List 2 failure modes of each evaluation method. Which is more dangerous?",
+      "Compare to Week 1: how is LongMemEval to NIAH as ___ is to ___?"
+    ],
+    cross: [
+      "Which benchmark includes multi-modal dialogue?",
+      "LongMemEval's 5 abilities (list all 5).",
+      "LoCoMo's 4 categories (list all 4).",
+      "Roughly how many sessions per dialogue in LoCoMo?",
+      "What does LongMemEval test that LoCoMo doesn't?",
+      "Best-performing model on each (name them, latest you found)."
+    ]
+  },
+  {
+    id: 4,
+    title: "Week 4 — Memory Architectures (Context for Why Benchmarks Matter)",
+    meta: "MemGPT · MemoryBank / Mem0",
+    motivation: "Benchmarks discriminate between systems. To design a benchmark, you have to know what systems look like. This week you learn what 'memory' even means in practice for an LLM agent: context swapping (MemGPT) vs storage + retrieval + forgetting (MemoryBank, Mem0).",
+    deliverable: "By end of meeting, you have a 2×5 (architectures × LongMemEval abilities) matrix predicting where each architecture wins, with concrete reasons. This is the bridge to Week 5 and Week 6.",
+    connections: "Weeks 1–3 gave you the benchmarks. Architecture is the other half — without knowing what systems exist, you can't design a benchmark that discriminates between them.",
+    a: {
+      label: "MemGPT",
+      tasks: [
+        {
+          text: "Read MemGPT §1–4 (OS analogy, main context vs external storage)",
+          meta: "~25 min · arXiv:2310.08560",
+          why: "Most-cited memory architecture paper. The OS analogy framework reshaped how the field talks about memory.",
+          confirm: "Sketch (in notes) the diagram of MemGPT's main context + external storage hierarchy. Label what lives in each tier."
+        },
+        {
+          text: "Understand MemGPT's function-call mechanism for memory management",
+          meta: "~15 min · paper §3",
+          why: "This is the actual mechanism — read/write tools, not magic. Crucial for predicting where it'll fail.",
+          confirm: "List 3 memory-management function calls MemGPT exposes (e.g., archival_memory_insert, archival_memory_search, conversation_search)."
+        },
+        {
+          text: "Predict scores on each of LongMemEval's 5 abilities",
+          meta: "~10 min",
+          why: "Forces architecture → benchmark mapping — the single most useful skill for Week 6.",
+          confirm: "For each of 5 abilities, predict ✓/✗/? for MemGPT with a one-line justification."
+        },
+        {
+          text: "Stretch: read MemGPT's open-source repo (Letta) and find one production gotcha",
+          meta: "~10 min · github.com/letta-ai/letta",
+          why: "Papers omit production failures. Repos and issue trackers don't.",
+          confirm: "Notes: 1 specific issue mentioned in the repo that reveals a real-world weakness.",
+          stretch: true
+        }
+      ]
+    },
+    b: {
+      label: "MemoryBank / Mem0",
+      tasks: [
+        {
+          text: "Read MemoryBank §1–4 (Ebbinghaus-inspired forgetting)",
+          meta: "~20 min · arXiv:2305.10250",
+          why: "MemoryBank introduces explicit forgetting — most architectures ignore this. Cognitive-science framing is novel and useful.",
+          confirm: "Sketch the Ebbinghaus forgetting curve they use. Note the formula or parameters."
+        },
+        {
+          text: "Skim Mem0 — production memory at scale (paper or blog)",
+          meta: "~15 min · mem0.ai/research or arxiv equivalent",
+          why: "Shows where research → product. Production trade-offs that don't appear in lab papers.",
+          confirm: "Note 1 design choice Mem0 makes that's different from MemoryBank, and the production reason for it."
+        },
+        {
+          text: "Predict scores on each of LoCoMo's 4 categories",
+          meta: "~10 min",
+          why: "Same architecture → benchmark mapping skill, applied to your benchmark from Week 3.",
+          confirm: "For each LoCoMo category, predict ✓/✗/? for MemoryBank with a one-line justification."
+        },
+        {
+          text: "Stretch: skim one alternative architecture (Generative Agents, Cognitive Architectures for LLM Agents)",
+          meta: "~15 min",
+          why: "Broadens the field of view. Useful for Week 6 gap-finding.",
+          confirm: "Notes: 1 architectural idea from the alternative that isn't in MemGPT or MemoryBank.",
+          stretch: true
+        }
+      ]
+    },
+    shared: [
+      "Build the 2×5 matrix: {MemGPT, MemoryBank} × LongMemEval abilities. Fill every cell with ✓/✗/? and a one-line reason.",
+      "Argue: which architecture better handles 'knowledge updates'? Defend with mechanism, not vibes.",
+      "Forgetting is a feature, not a bug — defend that claim. Where does it actually help on LongMemEval / LoCoMo?",
+      "MemGPT requires the agent to call memory functions; MemoryBank does it automatically. What's the failure mode of each pattern?",
+      "Design a hybrid: MemGPT's interface + MemoryBank's forgetting. What benchmark would test the hybrid distinctly from either parent?",
+      "Cost: at 10K users with 1M messages each, estimate storage and inference cost for each architecture. Which is cheaper to run? Cheaper to debug?"
+    ],
+    cross: [
+      "What does MemGPT's 'function call to swap context' actually do under the hood?",
+      "MemoryBank's forgetting curve is inspired by which 19th-century psychologist?",
+      "Which architecture explicitly models 'time since last access'?",
+      "MemGPT's 'core memory' stores what? Approximate size limit?",
+      "Mem0's main pitch over MemoryBank in one sentence?",
+      "For each architecture: the LongMemEval ability you predict it'll fail hardest at?"
+    ]
+  },
+  {
+    id: 5,
+    title: "Week 5 — Frontier: Extreme Length & Retrieval Death",
+    meta: "BABILong · LOFT · 'does infinite context kill RAG?'",
+    motivation: "The field is moving past 1M tokens fast. Two open questions dominate: does it actually work past 1M (BABILong), and does long context replace retrieval (LOFT)? Neither has a settled answer — perfect spot for Week 6's benchmark design.",
+    deliverable: "By end of meeting, you have a position (defensible, with evidence) on the long-context-vs-RAG debate, and a concrete idea of what benchmark the 10M-token frontier is missing.",
+    connections: "Weeks 1–2 covered today's benchmarks. This week covers tomorrow's frontier — where the gaps you'll exploit in Week 6 live.",
+    a: {
+      label: "BABILong — extreme length",
+      tasks: [
+        {
+          text: "Read BABILong §1–4 (bAbI tasks embedded in long noise, up to 10M+ tokens)",
+          meta: "~25 min · arXiv:2406.10149",
+          why: "Only benchmark that pushes to 10M+ tokens. Where every model breaks. Critical for understanding the upper bound.",
+          confirm: "Note the construction method: 'bAbI tasks + ___ as filler.' Note the source of the filler text."
+        },
+        {
+          text: "Find the collapse curves",
+          meta: "~10 min · paper figures",
+          why: "This is the chart everyone screenshots. You need it in your head for any future model-comparison discussion.",
+          confirm: "Notes: 'Model X collapses below 50% at ___ tokens. Model Y at ___ tokens.' Mark the most surprising data point."
+        },
+        {
+          text: "Read the authors' own limitations section honestly",
+          meta: "~10 min · paper §6",
+          why: "Honest authors flag the holes themselves. Reading those holes carefully is faster than discovering them yourself.",
+          confirm: "List 2 honest limitations the authors flag, and your reaction to each (do you find them convincing?)."
+        },
+        {
+          text: "Stretch: search for any model that does NOT collapse on BABILong at 1M+",
+          meta: "~10 min",
+          why: "Counterexamples are the most informative data points.",
+          confirm: "Notes: model name + why it doesn't collapse (architecture, training, RAG-augmented?).",
+          stretch: true
+        }
+      ]
+    },
+    b: {
+      label: "LOFT — long-context as retrieval replacement",
+      tasks: [
+        {
+          text: "Read LOFT §1–4 (35 datasets, 4 task types, long-context vs RAG)",
+          meta: "~25 min · arXiv:2406.13121",
+          why: "DeepMind's flagship paper claiming long-context displaces RAG. Forced the field to rethink RAG's role.",
+          confirm: "List the 4 LOFT task types: retrieval, RAG, SQL-like, many-shot ICL. Note the # of datasets per type."
+        },
+        {
+          text: "Find one task where long-context wins, and one where RAG still wins",
+          meta: "~15 min · paper §5",
+          why: "The nuance is where the interesting research lives. Pure 'long-context wins everything' is a wrong simplification.",
+          confirm: "Notes: 'Long-context wins at: ___ because ___. RAG wins at: ___ because ___.'"
+        },
+        {
+          text: "Read one critical response to LOFT (search arxiv 'LOFT critique' or 'long context RAG')",
+          meta: "~10 min",
+          why: "Steelman the opposition. LOFT was big enough to attract pushback — that pushback is informative.",
+          confirm: "Notes: 1 specific critique of LOFT's methodology, and whether you find it convincing."
+        },
+        {
+          text: "Stretch: estimate LOFT-vs-RAG inference cost for one of LOFT's tasks at scale",
+          meta: "~10 min · pencil-and-paper math",
+          why: "The economic argument matters more than the accuracy argument in production. Engineering teams won't switch on accuracy alone.",
+          confirm: "Notes: 'At ___ tokens × ___ queries/day, LOFT costs $___/day vs RAG at $___/day.'",
+          stretch: true
+        }
+      ]
+    },
+    shared: [
+      "Take positions for 2 minutes each: 'Infinite context will kill RAG.' Defend. Refute. Then both update.",
+      "BABILong shows collapse; LOFT shows triumph. Reconcile. (Hint: look at task type and what 'works' means.)",
+      "Cost: at 10M tokens, what does one inference call cost? Compare to RAG. Show your math.",
+      "What benchmark is missing in the 10M–100M token range? Sketch one (this seeds Week 6).",
+      "If 100M-token context becomes standard by end of 2027, which RULER tasks become trivial? Which stay hard? Why?",
+      "Tie back to Week 3: if long context kills RAG, what happens to LongMemEval-style cross-session memory tests?"
+    ],
+    cross: [
+      "BABILong's filler text source?",
+      "LOFT's central claim about long-context vs RAG in one sentence?",
+      "Token length at which most frontier models drop below 50% on BABILong?",
+      "Number of datasets in LOFT (rough)?",
+      "One LOFT task type where RAG still beats long-context?",
+      "Model that does BEST at extreme length per BABILong (the current SOTA)?"
+    ]
+  },
+  {
+    id: 6,
+    title: "Week 6 — Synthesis & Designing Your Own Benchmark",
+    meta: "Gap analysis · Methodology draft · Cross-review · Decision",
+    motivation: "Five weeks of inputs. This week's output is a draft benchmark proposal — designed together. Both find gaps independently, then merge. By end of meeting, you have a 1-page draft with a methodology you'd actually defend in front of a paper reviewer.",
+    deliverable: "A 1-page joint benchmark proposal saved to a shared doc. Title, motivation, 3 example tasks, primary metric, 2 baselines, 1 known limitation. Plus a pursue/shelve decision.",
+    connections: "This is the convergence week. Every prior week feeds in: Weeks 1–2 (long-context evals you're improving on), Week 3 (agent-memory taxonomy you may extend), Week 4 (architectures the benchmark must discriminate between), Week 5 (frontier gaps to fill).",
+    a: {
+      label: "Independent gap-finding",
+      tasks: [
+        {
+          text: "Re-read your Weeks 1–5 notes. Mark every unresolved question.",
+          meta: "~20 min",
+          why: "Most 'new' ideas were teased in your earlier notes. The pattern of recurring unresolved questions is signal.",
+          confirm: "List 5 unresolved questions from your prior notes. Mark the 2 you keep coming back to."
+        },
+        {
+          text: "List 3 specific gaps in existing memory benchmarks",
+          meta: "~20 min",
+          why: "Specificity beats vagueness. 'Benchmarks don't test reasoning' is useless; 'No benchmark tests 5-session temporal reasoning with conflicting updates' is actionable.",
+          confirm: "Each gap written as: 'Existing benchmarks fail to test ___ because they ___. A new benchmark could fill this by ___.'"
+        },
+        {
+          text: "Pick your favorite gap. Sketch a 1-paragraph benchmark proposal.",
+          meta: "~20 min",
+          why: "Forcing the abstract idea to be concrete reveals the hidden methodology problems immediately.",
+          confirm: "Notes: Title, 3 example tasks (real or synthetic), primary metric, 2 baselines, 1 known limitation."
+        },
+        {
+          text: "Search if your benchmark already exists",
+          meta: "~10 min · arxiv + google scholar",
+          why: "Avoid embarrassment in the meeting. Discovering your idea exists is also informative — you know where to start reading.",
+          confirm: "Notes: 0–2 nearest existing benchmarks. How does yours differ?"
+        }
+      ]
+    },
+    b: {
+      label: "Independent gap-finding",
+      tasks: [
+        {
+          text: "Re-read your Weeks 1–5 notes. Mark every unresolved question.",
+          meta: "~20 min",
+          why: "Most 'new' ideas were teased in your earlier notes. The pattern of recurring unresolved questions is signal.",
+          confirm: "List 5 unresolved questions from your prior notes. Mark the 2 you keep coming back to."
+        },
+        {
+          text: "List 3 specific gaps in existing memory benchmarks",
+          meta: "~20 min",
+          why: "Same as A. Specificity wins.",
+          confirm: "Each gap written as: 'Existing benchmarks fail to test ___ because they ___. A new benchmark could fill this by ___.'"
+        },
+        {
+          text: "Pick your favorite gap. Sketch a 1-paragraph benchmark proposal.",
+          meta: "~20 min",
+          why: "Same as A. Concretizing reveals problems.",
+          confirm: "Notes: Title, 3 example tasks, primary metric, 2 baselines, 1 known limitation."
+        },
+        {
+          text: "Search if your benchmark already exists",
+          meta: "~10 min",
+          why: "Same as A. Save the meeting from rediscovering a known result.",
+          confirm: "Notes: 0–2 nearest existing benchmarks. How does yours differ?"
+        }
+      ]
+    },
+    shared: [
+      "Each presents your 1-paragraph proposal (2 min each, strict).",
+      "Steelman each other's gap. The one harder to steelman is probably the better one.",
+      "Steelman each other's methodology. Where are the holes? Where will reviewers attack?",
+      "Merge: which gap matters most? Which methodology survives the steelman?",
+      "Write a 1-page joint draft together IN A SHARED DOC. Save it. Link it in shared notes below.",
+      "Decide: pursue (sketch next 2 weeks of work) or shelve (capture what you learned and why you're not pursuing)?"
+    ],
+    cross: [
+      "Name the single biggest gap your friend identified that you missed entirely.",
+      "Name the methodological flaw in YOUR OWN proposal that came out in discussion.",
+      "Rough cost of running your proposed benchmark on 5 frontier models? (Order-of-magnitude $ estimate.)",
+      "Prediction: what's the next canonical memory benchmark to drop? On what topic?",
+      "Pursue or shelve? Why?"
+    ]
+  }
+];
+
+// ============================================================
+//  State management
+// ============================================================
+const LS_PREFIX = 'mb-';
+let myRole = localStorage.getItem(LS_PREFIX + 'role') || 'a';
+let roomCode = localStorage.getItem(LS_PREFIX + 'room') || '';
+let remoteState = { tasks: {}, notes: {}, cross: {}, names: {}, presence: {} };
+let unsubscribes = [];
+let writeDebounceTimers = {};
+
+function setSyncStatus(state, text) {
+  const el = document.getElementById('syncStatus');
+  const t = document.getElementById('syncText');
+  el.className = 'sync-status ' + state;
+  t.textContent = text;
+}
+
+function lsGet(key, def='') { try { return localStorage.getItem(LS_PREFIX + key) ?? def; } catch { return def; } }
+function lsSet(key, val) { try { localStorage.setItem(LS_PREFIX + key, val); } catch {} }
+
+function getTask(week, person, idx) {
+  const key = `${week}-${person}-${idx}`;
+  if (remoteState.tasks && key in remoteState.tasks) return remoteState.tasks[key] === true;
+  return lsGet(`task-${key}`, '0') === '1';
+}
+function getNotes(scope) {
+  if (remoteState.notes && scope in remoteState.notes) return remoteState.notes[scope] || '';
+  return lsGet(`notes-${scope}`, '');
+}
+function getCross(week, idx, person) {
+  const key = `${week}-${idx}-${person}`;
+  if (remoteState.cross && key in remoteState.cross) return remoteState.cross[key] || '';
+  return lsGet(`cross-${key}`, '');
+}
+function getName(person) {
+  if (remoteState.names && remoteState.names[person]) return remoteState.names[person];
+  return lsGet(`name-${person}`, '');
+}
+
+function setTask(week, person, idx, val) {
+  const key = `${week}-${person}-${idx}`;
+  lsSet(`task-${key}`, val ? '1' : '0');
+  if (!remoteState.tasks) remoteState.tasks = {};
+  remoteState.tasks[key] = val;
+  pushRemote(`tasks/${key}`, val);
+}
+function setNotes(scope, val) {
+  lsSet(`notes-${scope}`, val);
+  if (!remoteState.notes) remoteState.notes = {};
+  remoteState.notes[scope] = val;
+  pushRemoteDebounced(`notes/${scope}`, val);
+}
+function setCross(week, idx, person, val) {
+  const key = `${week}-${idx}-${person}`;
+  lsSet(`cross-${key}`, val);
+  if (!remoteState.cross) remoteState.cross = {};
+  remoteState.cross[key] = val;
+  pushRemoteDebounced(`cross/${key}`, val);
+}
+function setName(person, val) {
+  lsSet(`name-${person}`, val);
+  if (!remoteState.names) remoteState.names = {};
+  remoteState.names[person] = val;
+  pushRemoteDebounced(`names/${person}`, val);
+}
+
+function pushRemote(path, val) {
+  const { FIREBASE_ENABLED, db, fbRef, fbSet } = window.__memstudy || {};
+  if (!FIREBASE_ENABLED || !db || !roomCode) return;
+  try { fbSet(fbRef(db, `rooms/${roomCode}/${path}`), val); } catch (e) { console.error('push fail', e); }
+}
+function pushRemoteDebounced(path, val, ms=400) {
+  if (writeDebounceTimers[path]) clearTimeout(writeDebounceTimers[path]);
+  writeDebounceTimers[path] = setTimeout(() => pushRemote(path, val), ms);
+}
+
+function attachRoomListeners() {
+  const { FIREBASE_ENABLED, db, fbRef, fbOnValue, fbOnDisconnect, fbSet, fbServerTs } = window.__memstudy || {};
+  unsubscribes.forEach(u => { try { u(); } catch {} });
+  unsubscribes = [];
+  if (!FIREBASE_ENABLED || !db || !roomCode) {
+    setSyncStatus('local', 'Local only');
+    document.getElementById('setupBanner').style.display = FIREBASE_ENABLED ? 'none' : 'block';
+    return;
+  }
+  setSyncStatus('online', `Synced · room: ${roomCode}`);
+  document.getElementById('setupBanner').style.display = 'none';
+  const rootRef = fbRef(db, `rooms/${roomCode}`);
+  const u1 = fbOnValue(rootRef, (snap) => {
+    const data = snap.val() || {};
+    remoteState = {
+      tasks: data.tasks || {}, notes: data.notes || {}, cross: data.cross || {},
+      names: data.names || {}, presence: data.presence || {}
+    };
+    rebindFromState();
+    updatePresence();
+  }, (err) => {
+    console.error('listen fail', err);
+    setSyncStatus('error', 'Sync error — check console');
+  });
+  unsubscribes.push(() => u1 && u1());
+  const pRef = fbRef(db, `rooms/${roomCode}/presence/${myRole}`);
+  fbSet(pRef, fbServerTs());
+  const pInterval = setInterval(() => fbSet(pRef, fbServerTs()), 30000);
+  unsubscribes.push(() => clearInterval(pInterval));
+  try { fbOnDisconnect(pRef).set(null); } catch {}
+}
+
+function updatePresence() {
+  const now = Date.now();
+  ['a', 'b'].forEach(role => {
+    const ts = remoteState.presence?.[role];
+    const fresh = ts && (now - ts < 90000);
+    const el = document.getElementById(`presence-${role}`);
+    if (!el) return;
+    if (role === myRole) { el.textContent = 'you'; el.className = `presence-badge online ${role}`; }
+    else if (fresh) { el.textContent = 'online'; el.className = `presence-badge online ${role}`; }
+    else { el.textContent = 'offline'; el.className = `presence-badge ${role}`; }
+  });
+}
+
+// ============================================================
+//  Rendering
+// ============================================================
+const main = document.getElementById('main');
+const nav = document.getElementById('week-nav');
+
+function buildWeeks() {
+  nav.innerHTML = '';
+  main.innerHTML = '';
+  WEEKS.forEach(w => {
+    const btn = document.createElement('button');
+    btn.dataset.week = w.id;
+    btn.innerHTML = `<span>W${w.id}</span><span class="minis"><span class="mini-bar a"><span id="mini-${w.id}-a"></span></span><span class="mini-bar b"><span id="mini-${w.id}-b"></span></span></span>`;
+    btn.onclick = () => activateWeek(w.id);
+    nav.appendChild(btn);
+
+    const section = document.createElement('section');
+    section.className = 'week-section';
+    section.dataset.week = w.id;
+    section.innerHTML = renderWeek(w);
+    main.appendChild(section);
+  });
+}
+
+function renderWeek(w) {
+  return `
+    <div class="week-header">
+      <div>
+        <h2>${w.title}</h2>
+        <div class="week-meta">${w.meta}</div>
+      </div>
+      <div class="week-meta">
+        <span class="dot-a"></span> <span id="week-${w.id}-a-pct">0%</span> &nbsp;·&nbsp;
+        <span class="dot-b"></span> <span id="week-${w.id}-b-pct">0%</span>
+      </div>
+    </div>
+
+    <div class="intro-block">
+      <div class="label-row"><span>Why this week</span></div>
+      <p>${escapeHtml(w.motivation)}</p>
+      ${w.connections ? `<div class="connects"><strong>Connects to prior weeks:</strong> ${escapeHtml(w.connections)}</div>` : ''}
+    </div>
+
+    <div class="deliverable-banner">
+      <strong>End-of-meeting deliverable: </strong>${escapeHtml(w.deliverable)}
+    </div>
+
+    <div class="columns">
+      ${renderCard(w, 'a')}
+      ${renderCard(w, 'b')}
+    </div>
+
+    <div class="card shared">
+      <h3>Shared Discussion <span class="pill">~30–45 min meeting</span> <span class="editable-tag">both edit</span></h3>
+      <div class="motivation-callout">Bring your notes. Work through these in order. Stop the clock when a question takes &gt; 8 min — note the disagreement and move on.</div>
+      <ol class="discuss">${w.shared.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+      <div class="notes-label">
+        <span>Joint meeting notes</span>
+        <span class="live-edit-indicator" id="live-shared-${w.id}">live</span>
+      </div>
+      <textarea class="notes" data-notes-key="${w.id}-shared" placeholder="What did you decide? Disagreements? Decisions? Action items?"></textarea>
+    </div>
+
+    <div class="card cross">
+      <h3>Cross-Check <span class="pill">answer independently · then reveal</span></h3>
+      <div class="label">Fill in your own column first. The other column stays blinded until either of you clicks Reveal.</div>
+      ${w.cross.map((q, idx) => crossQ(w.id, idx, q)).join('')}
+    </div>
+  `;
+}
+
+function renderCard(w, person) {
+  const track = w[person];
+  const editable = person === myRole;
+  return `
+    <div class="card ${person}">
+      <h3>
+        <span class="name-${person}">Person ${person.toUpperCase()}</span>
+        ${editable ? '<span class="editable-tag">you</span>' : '<span class="readonly-tag">friend · view-only</span>'}
+      </h3>
+      <div class="label">${track.label}</div>
+      <ul class="tasks">
+        ${track.tasks.map((t, idx) => taskLi(w.id, person, idx, t, editable)).join('')}
+      </ul>
+      <div class="notes-label">
+        <span>${editable ? 'Your notes' : "Friend's notes"}</span>
+        <span class="live-edit-indicator" id="live-${w.id}-${person}">live</span>
+      </div>
+      <textarea class="notes" data-notes-key="${w.id}-${person}" placeholder="${editable ? 'Your reading notes (this is where your task deliverables go)…' : "Friend's notes will appear here…"}" ${editable ? '' : 'readonly'}></textarea>
+    </div>
+  `;
+}
+
+function taskLi(week, person, idx, t, editable) {
+  const checked = getTask(week, person, idx);
+  return `
+    <li class="${checked ? 'done' : ''}" data-task-li="${week}-${person}-${idx}">
+      <input type="checkbox" data-task="${week}-${person}-${idx}" ${checked ? 'checked' : ''} ${editable ? '' : 'disabled'} />
+      <div class="task-text">
+        <span class="task-title">${escapeHtml(t.text)}${t.stretch ? '<span class="stretch-tag">stretch</span>' : ''}</span>
+        <span class="task-meta">${escapeHtml(t.meta)}</span>
+        ${t.why ? `<span class="task-why"><strong>WHY</strong>${escapeHtml(t.why)}</span>` : ''}
+        ${t.confirm ? `<span class="task-confirm"><strong>CONFIRM</strong>${escapeHtml(t.confirm)}</span>` : ''}
+      </div>
+    </li>
+  `;
+}
+
+function crossQ(week, idx, q) {
+  return `
+    <div class="cross-q" data-cross="${week}-${idx}">
+      <div class="q-text">${idx + 1}. ${escapeHtml(q)}</div>
+      <div class="cross-grid">
+        ${crossSide(week, idx, 'a')}
+        ${crossSide(week, idx, 'b')}
+      </div>
+      <div class="reveal-row">
+        <button class="reveal-btn" data-reveal="${week}-${idx}">Reveal both</button>
+        <span class="match-indicator" id="match-${week}-${idx}"></span>
+      </div>
+    </div>
+  `;
+}
+
+function crossSide(week, idx, person) {
+  const editable = person === myRole;
+  return `
+    <div>
+      <span class="answer-label ${person}">
+        <span class="name-${person}">Person ${person.toUpperCase()}</span>
+        <span class="status" id="cross-status-${week}-${idx}-${person}"></span>
+      </span>
+      <textarea class="answer-box" data-cross-input="${week}-${idx}-${person}" placeholder="${editable ? 'Your answer…' : 'Hidden until reveal'}" ${editable ? '' : 'readonly'}></textarea>
+    </div>
+  `;
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+// ============================================================
+//  Two-way binding
+// ============================================================
+function rebindFromState() {
+  document.querySelectorAll('input[data-task]').forEach(cb => {
+    const [w, p, i] = cb.dataset.task.split('-');
+    const checked = getTask(+w, p, +i);
+    if (cb.checked !== checked) {
+      cb.checked = checked;
+      cb.closest('li').classList.toggle('done', checked);
+    }
+  });
+  document.querySelectorAll('textarea[data-notes-key]').forEach(ta => {
+    const v = getNotes(ta.dataset.notesKey);
+    if (document.activeElement !== ta && ta.value !== v) ta.value = v;
+  });
+  document.querySelectorAll('textarea[data-cross-input]').forEach(ta => {
+    const key = ta.dataset.crossInput;
+    const [w, i, p] = key.split('-');
+    const v = getCross(+w, +i, p);
+    const isMine = p === myRole;
+    const revealed = ta.closest('.cross-q').dataset.revealed === '1';
+    if (document.activeElement !== ta) {
+      if (isMine || revealed) {
+        ta.classList.remove('blinded');
+        ta.value = v;
+      } else {
+        ta.classList.add('blinded');
+        ta.value = '';
+        ta.placeholder = v ? '✓ Friend has answered — click Reveal' : 'Waiting for friend to answer…';
+      }
+    }
+    const status = document.getElementById(`cross-status-${w}-${i}-${p}`);
+    if (status) status.innerHTML = v && v.trim() ? '<span class="done">✓ answered</span>' : '';
+  });
+  const aName = getName('a') || 'Person A';
+  const bName = getName('b') || 'Person B';
+  document.querySelectorAll('.name-a').forEach(el => el.textContent = aName);
+  document.querySelectorAll('.name-b').forEach(el => el.textContent = bName);
+  const aInput = document.getElementById('nameA');
+  const bInput = document.getElementById('nameB');
+  if (aInput && document.activeElement !== aInput) aInput.value = getName('a');
+  if (bInput && document.activeElement !== bInput) bInput.value = getName('b');
+  updateProgress();
+}
+
+function updateProgress() {
+  ['a', 'b'].forEach(person => {
+    let totalAll = 0, doneAll = 0;
+    WEEKS.forEach(w => {
+      const total = w[person].tasks.length;
+      let done = 0;
+      w[person].tasks.forEach((_, i) => { if (getTask(w.id, person, i)) done++; });
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const pctEl = document.getElementById(`week-${w.id}-${person}-pct`);
+      if (pctEl) pctEl.textContent = pct + '%';
+      const mini = document.getElementById(`mini-${w.id}-${person}`);
+      if (mini) mini.style.width = pct + '%';
+      totalAll += total; doneAll += done;
+    });
+    const pct = totalAll ? Math.round((doneAll / totalAll) * 100) : 0;
+    document.getElementById(`overall-${person}-pct`).textContent = pct + '%';
+    document.getElementById(`overall-${person}-bar`).style.width = pct + '%';
+  });
+}
+
+function bindEvents() {
+  document.body.addEventListener('change', (e) => {
+    const cb = e.target.closest('input[type="checkbox"][data-task]');
+    if (cb && !cb.disabled) {
+      const [w, p, i] = cb.dataset.task.split('-');
+      setTask(+w, p, +i, cb.checked);
+      cb.closest('li').classList.toggle('done', cb.checked);
+      updateProgress();
+    }
+  });
+  document.body.addEventListener('input', (e) => {
+    const ta = e.target;
+    if (ta.dataset && ta.dataset.notesKey) {
+      setNotes(ta.dataset.notesKey, ta.value);
+      flashLive(ta.dataset.notesKey);
+    } else if (ta.dataset && ta.dataset.crossInput) {
+      const [w, i, p] = ta.dataset.crossInput.split('-');
+      if (p === myRole) setCross(+w, +i, p, ta.value);
+    }
+  });
+  document.body.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-reveal]');
+    if (btn) {
+      const [w, i] = btn.dataset.reveal.split('-');
+      const card = btn.closest('.cross-q');
+      const isOpen = card.dataset.revealed === '1';
+      card.dataset.revealed = isOpen ? '0' : '1';
+      btn.textContent = isOpen ? 'Reveal both' : 'Hide';
+      rebindFromState();
+      if (!isOpen) {
+        const a = getCross(+w, +i, 'a'), b = getCross(+w, +i, 'b');
+        const ind = document.getElementById(`match-${w}-${i}`);
+        if (a.trim() && b.trim()) {
+          const sim = quickSim(a, b);
+          if (sim > 0.5) { ind.textContent = '✓ Likely aligned'; ind.className = 'match-indicator match'; }
+          else { ind.textContent = '⚠ Diverging — discuss'; ind.className = 'match-indicator diverge'; }
+        } else { ind.textContent = 'One side is empty'; ind.className = 'match-indicator'; }
+      } else { document.getElementById(`match-${w}-${i}`).textContent = ''; }
+    }
+  });
+  document.getElementById('roomInput').addEventListener('change', (e) => {
+    roomCode = e.target.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    lsSet('room', roomCode);
+    attachRoomListeners();
+  });
+  document.getElementById('roleSelect').addEventListener('change', (e) => {
+    myRole = e.target.value;
+    lsSet('role', myRole);
+    buildWeeks();
+    rebindFromState();
+    activateWeek(parseInt(lsGet('current-week', '1')) || 1);
+  });
+  document.getElementById('nameA').addEventListener('input', (e) => setName('a', e.target.value));
+  document.getElementById('nameB').addEventListener('input', (e) => setName('b', e.target.value));
+}
+
+function flashLive(scope) {
+  const el = document.getElementById('live-' + scope);
+  if (!el) return;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 800);
+}
+
+function quickSim(a, b) {
+  const ta = new Set(a.toLowerCase().split(/\W+/).filter(w => w.length > 3));
+  const tb = new Set(b.toLowerCase().split(/\W+/).filter(w => w.length > 3));
+  if (!ta.size || !tb.size) return 0;
+  let inter = 0;
+  ta.forEach(w => { if (tb.has(w)) inter++; });
+  return inter / Math.min(ta.size, tb.size);
+}
+
+function activateWeek(id) {
+  document.querySelectorAll('.week-section').forEach(s => s.classList.toggle('active', s.dataset.week == id));
+  document.querySelectorAll('nav.weeks button').forEach(b => b.classList.toggle('active', b.dataset.week == id));
+  lsSet('current-week', id);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetAll() {
+  if (!confirm('Reset ALL local progress, notes, and answers? (Does not affect Firebase room — that stays.)')) return;
+  Object.keys(localStorage).filter(k => k.startsWith(LS_PREFIX)).forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+window.resetAll = resetAll;
+
+window.addEventListener('DOMContentLoaded', async () => {
+  await new Promise(r => setTimeout(r, 200));
+  document.getElementById('roleSelect').value = myRole;
+  document.getElementById('roomInput').value = roomCode;
+  buildWeeks();
+  bindEvents();
+  rebindFromState();
+  activateWeek(parseInt(lsGet('current-week', '1')) || 1);
+  attachRoomListeners();
+  setInterval(updatePresence, 15000);
+  if (!window.__memstudy?.FIREBASE_ENABLED) document.getElementById('setupBanner').style.display = 'block';
+});
+</script>
+</body>
+</html>
